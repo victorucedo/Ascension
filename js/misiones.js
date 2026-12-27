@@ -1,5 +1,5 @@
 /* LAS SEIS MISIONES: cabecera siempre visible y contenido que se abre en su sitio. */
-import { S, hoy, dia, flex, proxima, ejercicio } from "./estado.js";
+import { S, hoy, dia, flex, proxima } from "./estado.js";
 import { ACTIVIDADES, INTENSIDAD, MISIONES, VARIANTES, TECNICA, RUTINAS } from "./contenido.js";
 import * as M from "./motor.js";
 import { V, vista, btn, pulsa, paso, crono } from "./comun.js";
@@ -9,13 +9,13 @@ export const uLec = n => S.conf.lecU === "min" ? `${num(n)} min` : uni(n, "pági
 /** Objetivo y avance, en una línea. */
 function datos(i, D) {
   const m = D.m;
-  return [() => [`${num(m.f)} flexiones`, `${M.reps(D)} de ${m.f}`], () => [`${uni(m.e.length, "ejercicio")}`, D.et ? "Rutina hecha" : `${(D.e ?? []).filter(x => m.e.includes(x)).length} de ${m.e.length}`], () => [`${num(m.p)} pasos`, `${num(D.p ?? 0)} de ${num(m.p)}`], () => [`${m.a} min de cualquier actividad`, D.a?.length ? `${M.minAct(D)} min` : "Sin registrar"], () => [`${uni(m.h.length, "cuidado")} del día`, `${(D.h ?? []).filter(x => m.h.includes(x)).length} de ${m.h.length}`], () => [uLec(m.l), `${num(D.l ?? 0)} de ${m.l}`]][i]();
+  return [() => [`${num(m.f)} flexiones`, `${M.reps(D)} de ${m.f}`], () => ["Tu rutina", D.et ? "Hecha" : "Toca al terminar"], () => [`${num(m.p)} pasos`, `${num(D.p ?? 0)} de ${num(m.p)}`], () => [`${m.a} min de cualquier actividad`, D.a?.length ? `${M.minAct(D)} min` : "Sin registrar"], () => [m.h.length ? `${uni(m.h.length, "hábito")} del día` : "Añade tus hábitos", m.h.length ? `${(D.h ?? []).filter(x => m.h.includes(x)).length} de ${m.h.length}` : "Sin hábitos"], () => [uLec(m.l), `${num(D.l ?? 0)} de ${m.l}`]][i]();
 }
 export function cabeza(i) {
   const D = dia(vista()), q = M.progreso(D)[i], [meta, van] = datos(i, D), mi = MISIONES[i], ok = q >= 1, est = ok ? "Completada" : q > 0 ? "En progreso" : "Pendiente", ab = V.m === i;
-  return `<button type="button" class="m-cab" data-a="abre" data-v="${i}" aria-expanded="${ab}" aria-controls="m-c${i}"><span class="m-ico">${icono(mi.ico)}</span><span class="m-tx"><b>${mi.n}</b><span>${meta}</span></span><span class="m-est"><b>${ok ? icono("ok") : ""}${est}</b><span>${van}</span></span></button><i class="m-lin"><i data-w="${q * 100}"></i></i>`;
+  return `<button type="button" class="m-cab" ${i === 1 ? `data-a="estir" data-v="" aria-pressed="${ok}"` : `data-a="abre" data-v="${i}" aria-expanded="${ab}" aria-controls="m-c${i}"`}><span class="m-ico">${icono(mi.ico)}</span><span class="m-tx"><b>${mi.n}</b><span>${meta}</span></span><span class="m-est"><b>${ok ? icono("ok") : ""}${est}</b><span>${van}</span></span></button><i class="m-lin"><i data-w="${q * 100}"></i></i>`;
 }
-export const cuerpo = i => [flexiones, estirar, pasos, actividad, higiene, lectura][i](dia(vista()));
+export const cuerpo = i => [flexiones, () => "", pasos, actividad, higiene, lectura][i](dia(vista()));
 const pie = (...x) => `<div class="pie">${x.filter(Boolean).join("")}</div>`, det = (id, t, h) => `<details data-d="${id}"><summary>${t}${icono("ver")}</summary><div>${h}</div></details>`, uls = xs => `<ul>${xs.map(x => `<li>${x}</li>`).join("")}</ul>`;
 
 function flexiones(D) {
@@ -32,17 +32,6 @@ function flexiones(D) {
 }
 const proximo = f => { const d = proxima(f); return !d ? "" : d === 1 ? "Si las cumples, mañana sube." : `Sube en ${d} días cumplidos.`; };
 
-function estirar(D) {
-  const xs = S.est.map(ejercicio); if (!xs.length) return `<p class="nota">La rutina está vacía.</p>${pie(btn("sistema", "Añadir ejercicios", { v: "est", c: "sec" }))}`;
-  const he = x => D.et || D.e?.includes(x.id), pr = xs.findIndex(x => !he(x)), t = V.est ??= { k: Math.max(0, pr), lado: 0, queda: null, fin: null }; if (t.k >= xs.length) t.k = 0;
-  const e = xs[t.k], sig = xs[t.k + 1], seg = t.queda ?? e.s, tot = xs.reduce((n, x) => n + x.s * (x.lado ? 2 : 1) + 6, 0);
-  return `<div class="tramos" role="group" aria-label="Ejercicios">${xs.map((x, j) => `<button type="button" class="${he(x) ? "si" : ""}" data-a="irEst" data-v="${j}" aria-label="${j + 1}. ${esc(x.n)}${he(x) ? ", hecho" : ""}" ${j === t.k ? 'aria-current="step"' : ""}><i></i></button>`).join("")}</div>
-  <div class="ejer">${e.fig ?? `<div class="figura sinfig">${icono("e")}</div>`}<div class="ej-t"><span>${t.k + 1} de ${xs.length}</span><h2>${esc(e.n)}</h2><p>${esc(e.x ?? "")}</p></div></div>
-  <div class="reloj"><b id="seg">${crono(seg)}</b><span id="lado">${e.lado ? (t.lado ? "Segundo lado" : "Primer lado") : "Un tramo"}</span></div>
-  <div class="fila tres">${btn("irEst", icono("izq"), { v: t.k - 1, c: "red", d: t.k === 0, l: "Anterior" })}${btn("tiempo", t.fin ? "Pausa" : t.queda != null ? "Seguir" : he(e) ? "Repetir" : "Empezar", { c: "pri" })}${btn("hechoEst", icono(he(e) ? "der" : "ok"), { v: t.k, c: "red", l: he(e) ? "Siguiente" : "Marcar hecho y seguir" })}</div>
-  <p class="nota">${sig ? `Después: ${esc(sig.n.toLowerCase())}.` : "Es el último."} Rutina completa: unos ${Math.round(tot / 60)} minutos.</p>
-  ${pie(pr >= 0 ? btn("todoEst", "Ya he hecho la rutina", { c: "txt" }) : btn("nadaEst", "Quitar la marca", { c: "txt" }), btn("sistema", "Cambiar ejercicios", { v: "est", c: "txt" }))}`;
-}
 function pasos(D) {
   const p = D.p ?? 0, q = Math.min(1, p / D.m.p), n = 40;
   return `<div class="grande"><b>${num(p)}</b><span>de ${num(D.m.p)}</span></div><div class="pista" aria-hidden="true">${Array.from({ length: n }, (_, j) => `<i class="${j / n < q ? "si" : ""}"></i>`).join("")}</div>
@@ -60,7 +49,10 @@ function actividad(D) {
   ${a.t === "fuerza" ? RUTINAS.map(([n, xs], j) => det("rut" + j, n, uls(xs))).join("") : ""}`;
 }
 function higiene(D) {
-  return `<div class="checks">${S.hig.map(h => { const si = D.h?.includes(h.id); return `<button type="button" class="check" role="checkbox" aria-checked="${!!si}" data-a="hig" data-v="${h.id}"><i>${icono("ok")}</i><span>${esc(h.n)}</span>${h.ob ? "" : "<em>Opcional</em>"}</button>`; }).join("")}</div>${pie(btn("sistema", "Editar la lista", { v: "hig", c: "txt" }))}`;
+  const xs = S.hig.filter(h => V.f ? (D.m.h.length ? D.m.h.includes(h.id) : !h.fin) : !h.fin), ed = V.ed && !V.f;
+  return `${xs.length ? ed ? `<ul class="edita">${xs.map((h, j) => `<li><b>${esc(h.n)}</b><span class="mv">${btn("subeHig", icono("sube"), { v: h.id, c: "red", d: !j, l: `Subir ${h.n}` })}${btn("quitaHig", icono("x"), { v: h.id, c: "red", l: `Quitar ${h.n}` })}</span></li>`).join("")}</ul>` : `<div class="checks">${xs.map(h => `<button type="button" class="check" role="checkbox" aria-checked="${!!D.h?.includes(h.id)}" data-a="hig" data-v="${h.id}"><i>${icono("ok")}</i><span>${esc(h.n)}</span></button>`).join("")}</div>` : `<p class="nota">Escribe aquí tus hábitos de cuidado, uno a uno. La misión se completa cuando los marcas todos.</p>`}
+  ${!V.f && (ed || !xs.length) && xs.length < 12 ? `<form data-f="nuevoHig" class="fila"><label class="cam"><span>Nuevo hábito</span><input id="nh" maxlength="40" autocomplete="off" enterkeyhint="done"></label><button class="btn ${xs.length ? "sec" : "pri"}">Añadir</button></form>` : ""}
+  ${!V.f && xs.length ? pie(btn("editaHig", ed ? "Listo" : "Editar mis hábitos", { c: "txt" })) : ""}`;
 }
 function lectura(D) {
   const n = D.l ?? 0, min = S.conf.lecU === "min", ley = S.leyendo && !V.f;
@@ -69,5 +61,5 @@ function lectura(D) {
   <div class="fila tres">${(min ? [5, 10, 15] : [5, 10, 20]).map(x => btn("masLec", "+" + x, { v: x, c: "sec" })).join("")}</div>
   ${n ? pie(btn("ponLec", "Poner a cero", { v: 0, c: "txt" })) : ""}
   <form data-f="libro" class="fila"><label class="cam"><span>Libro actual</span><input id="libro" maxlength="80" autocomplete="off" value="${esc(S.libro)}" placeholder="Título"></label><button class="btn sec">Guardar</button></form>
-  ${pie(S.libro ? btn("finLibro", "Lo he terminado", { c: "txt" }) : "", btn("sistema", "Cambiar el objetivo", { v: "lec", c: "txt" }))}`;
+  `;
 }

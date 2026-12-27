@@ -2,7 +2,7 @@
 import { S, hoy } from "./estado.js";
 import { esc, icono } from "./util.js";
 export const A = {};                                   // acciones: data-a → función(valor, elemento)
-export const V = { f: null, m: null, sec: null, act: { t: null, m: 30, i: "moderada", n: "" }, rep: null, est: null, desc: null, previa: null };
+export const V = { f: null, m: null, act: { t: null, m: 30, i: "moderada", n: "" }, rep: null, ed: null, desc: null, previa: null };
 /** Día que se está viendo o corrigiendo. */
 export const vista = () => V.f ?? hoy();
 export const btn = (a, t, { v = "", c = "", d = 0, l = "" } = {}) => `<button type="button" class="btn ${c}" data-a="${a}" data-v="${esc(v)}"${d ? " disabled" : ""}${l ? ` aria-label="${esc(l)}"` : ""}>${t}</button>`;

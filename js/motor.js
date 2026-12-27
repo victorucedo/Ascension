@@ -34,7 +34,7 @@ export const minAct = D => (D?.a ?? []).reduce((n, x) => n + x.m, 0);
 export function progreso(D) {
   const m = D?.m; if (!m) return [0, 0, 0, 0, 0, 0];
   const q = (x, y) => y > 0 ? Math.min(1, x / y) : 1, en = (xs, de) => de.length ? de.filter(i => xs?.includes(i)).length / de.length : 0;
-  return [q(reps(D), m.f), D.et ? 1 : en(D.e, m.e), q(D.p ?? 0, m.p), q(minAct(D), m.a), en(D.h, m.h), q(D.l ?? 0, m.l ?? 1)];
+  return [q(reps(D), m.f), D.et ? 1 : 0, q(D.p ?? 0, m.p), q(minAct(D), m.a), en(D.h, m.h), q(D.l ?? 0, m.l ?? 1)];
 }
 export const hechas = D => progreso(D).filter(x => x >= 1).length;
 export const pleno = D => hechas(D) === MISIONES.length;
@@ -47,20 +47,7 @@ export function nivel(xp) { let n = 1; while (xp >= coste(n)) xp -= coste(n++); 
 export const rangoDe = n => RANGOS.reduce((r, x, i) => n >= x.d ? i : r, 0);
 /** Rango con decimales, para que el entorno cambie poco a poco. */
 export function altura(n, frac = 0) { const r = rangoDe(n), a = RANGOS[r].d, b = RANGOS[r + 1]?.d ?? a + 14; return r + Math.min(.99, (n - a + frac) / (b - a)); }
-/** Día en que se alcanzó cada nivel. */
-export function ascensos(dias) { const xs = []; let xp = 0, n = 1; for (const [f, D] of dias) { xp += xpDia(D); let q = nivel(xp).n; while (n < q) { n++; xs.push({ f, n, r: rangoDe(n) !== rangoDe(n - 1) ? rangoDe(n) : null }); } } return xs; }
-
-/* ---------- Atributos del sistema: juego, no mediciones ---------- */
-export const ATRIBUTOS = [["fue", "Fuerza", "Flexiones y sesiones de fuerza"], ["res", "Resistencia", "Pasos, natación, bicicleta y caminar"], ["vit", "Vitalidad", "Estirar, moverte suave y respetar las descargas"], ["int", "Intelecto", "Lectura"], ["dis", "Disciplina", "Autocuidado y días completos"], ["con", "Constancia", "Días en los que cumples cuatro misiones o más"]];
-export function atributos(dias) {
-  const p = { fue: 0, res: 0, vit: 0, int: 0, dis: 0, con: 0 };
-  for (const [, D] of dias) {
-    const q = progreso(D).map(x => x >= 1), n = q.filter(Boolean).length;
-    if (q[0]) p.fue++; if (q[1]) p.vit++; if (q[2]) p.res++; if (q[4]) p.dis++; if (q[5]) p.int++; if (n === 6) p.dis++; if (n >= 4) p.con++;
-    if (q[0] && (D.al || D.m.d)) p.vit += .5;
-    if (q[3]) { const t = new Set(D.a.map(x => x.t)); if (t.has("fuerza")) p.fue++; if (["natacion", "bici", "caminar"].some(x => t.has(x))) p.res++; if (t.has("movilidad") || D.a.every(x => x.i === "ligera")) p.vit += .5; }
-  }
-  return Object.fromEntries(Object.entries(p).map(([k, x]) => [k, 10 + Math.floor(4.5 * Math.sqrt(x))]));
-}
 /** Tras dos días intensos seguidos, el sistema recomienda bajar. Nunca premia la intensidad. */
 export const cargado = (D1, D2) => [D1, D2].every(D => D?.a?.some(x => x.i === "intensa"));
+/** Evolución del ser, de 0 a 1. Sube un poco con cada misión y da un salto en cada nivel. */
+export const ser = (n, frac = 0) => Math.min(1, altura(n, frac * .35) / 5.6);
